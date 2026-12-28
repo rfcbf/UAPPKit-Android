@@ -91,21 +91,17 @@ internal class UAPPFunnelTracker(
         true
     }
 
-    suspend fun flush() {
-        if (!sendLock.tryLock()) return
-        try {
-            while (true) {
-                val batch = pending().take(BATCH)
-                if (batch.isEmpty()) return
-                val status = send(batch) ?: return
-                // Lote recusado de vez também sai da fila, para não travar os próximos.
-                val isPermanent = status in 200..299 || (status in 400..499 && status != 408 && status != 429)
-                if (!isPermanent) return
-                val sent = batch.map { it.id }.toSet()
-                queueLock.withLock { store(pending().filterNot { it.id in sent }) }
-            }
-        } finally {
-            sendLock.unlock()
+    /** Um envio de cada vez. Quem chega no meio espera e manda o que sobrou. */
+    suspend fun flush() = sendLock.withLock {
+        while (true) {
+            val batch = pending().take(BATCH)
+            if (batch.isEmpty()) break
+            val status = send(batch) ?: break
+            // Lote recusado de vez também sai da fila, para não travar os próximos.
+            val isPermanent = status in 200..299 || (status in 400..499 && status != 408 && status != 429)
+            if (!isPermanent) break
+            val sent = batch.map { it.id }.toSet()
+            queueLock.withLock { store(pending().filterNot { it.id in sent }) }
         }
     }
 
