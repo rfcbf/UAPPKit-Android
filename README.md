@@ -47,4 +47,4 @@ Idioma sem tradução (como o russo) cai no inglês.
 | "Meus apps" mostra todos | Só os que têm endereço do Google Play (`playStoreURL`) |
 | Novidade só de aparelho Apple aparece | Não aparece |
 
-O que falta no servidor para as duas últimas linhas está em [`servidor/`](servidor/), escrito e testado, sem publicar.
+As duas últimas linhas dependem de uma mudança no servidor do UAPP, ainda não publicada.
